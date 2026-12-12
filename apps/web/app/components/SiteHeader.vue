@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Top bar shared by every public page (UI/UX §3.1): site name, main navigation, search, theme, account.
-// Below 768 px the navigation moves into a drawer with focus management and Esc to close.
+// On tablets and phones a modal drawer handles focus, Esc and returning to the menu button.
 import { safeExternalUrl, safeInternalPath } from '~/utils/public'
 import { THEME_LABEL } from '~/composables/useTheme'
 
@@ -10,8 +10,7 @@ const { choice, cycle } = useTheme()
 const route = useRoute()
 
 const menuOpen = ref(false)
-const menuButton = ref<HTMLButtonElement | null>(null)
-const drawer = ref<HTMLElement | null>(null)
+const drawer = ref<HTMLDialogElement | null>(null)
 const loggingOut = ref(false)
 
 const links = computed(() => navigation.value.filter(l =>
@@ -32,43 +31,31 @@ const themeIcon = computed(() => (choice.value === 'light' ? 'sun' : choice.valu
 async function openMenu() {
   menuOpen.value = true
   await nextTick()
-  drawer.value?.querySelector<HTMLElement>('a, button')?.focus()
+  drawer.value?.showModal()
 }
 
-function closeMenu(restoreFocus = true) {
-  if (!menuOpen.value) return
-  menuOpen.value = false
-  if (restoreFocus) menuButton.value?.focus()
+function closeMenu() {
+  drawer.value?.close()
 }
 
-function onDrawerKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    closeMenu()
-    return
-  }
-  if (e.key !== 'Tab' || !drawer.value) return
-  const items = [...drawer.value.querySelectorAll<HTMLElement>('a, button')]
-  if (!items.length) return
-  const first = items[0]!
-  const last = items[items.length - 1]!
-  if (e.shiftKey && document.activeElement === first) {
-    e.preventDefault()
-    last.focus()
-  }
-  else if (!e.shiftKey && document.activeElement === last) {
-    e.preventDefault()
-    first.focus()
-  }
+// A link to the current page does not fire the route watcher.
+function onDrawerClick(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.closest('a')) closeMenu()
 }
 
-watch(() => route.fullPath, () => closeMenu(false))
+watch(() => route.fullPath, closeMenu)
+let desktop: MediaQueryList | undefined
+onMounted(() => {
+  desktop = window.matchMedia('(min-width: 1024px)')
+  desktop.addEventListener('change', closeMenu)
+})
+onBeforeUnmount(() => desktop?.removeEventListener('change', closeMenu))
 
 async function onLogout() {
   loggingOut.value = true
   try {
     await logout()
-    closeMenu(false)
+    closeMenu()
     await navigateTo('/')
   }
   finally {
@@ -82,6 +69,7 @@ async function onLogout() {
     <div class="site-header-inner">
       <NuxtLink to="/" class="brand">
         <img v-if="site.logo" :src="site.logo.url" alt="" class="brand-logo" width="28" height="28">
+        <span v-else class="brand-symbol"><SiteIcon name="book" :size="20" /></span>
         <span>{{ site.site_title }}</span>
       </NuxtLink>
       <nav class="main-nav" aria-label="主导航">
@@ -94,7 +82,10 @@ async function onLogout() {
         </template>
       </nav>
       <div class="header-tools">
-        <NuxtLink to="/search" class="icon-button" aria-label="搜索文章" title="搜索"><SiteIcon name="search" /></NuxtLink>
+        <slot />
+        <NuxtLink to="/search" class="icon-button header-search" aria-label="搜索文章" title="搜索文章">
+          <SiteIcon name="search" /><span>搜索文章</span>
+        </NuxtLink>
         <button
           type="button" class="icon-button" :aria-label="`主题：${THEME_LABEL[choice]}（点击切换）`"
           :title="`主题：${THEME_LABEL[choice]}`" @click="cycle"
@@ -112,22 +103,17 @@ async function onLogout() {
           </template>
         </div>
         <button
-          ref="menuButton" type="button" class="icon-button menu-button" aria-label="打开导航菜单"
+          type="button" class="icon-button menu-button" aria-label="打开导航菜单" aria-haspopup="dialog"
           :aria-expanded="menuOpen" aria-controls="mobile-nav" @click="openMenu"
         >
           <SiteIcon name="menu" />
         </button>
       </div>
     </div>
-    <!-- Teleported: the header's backdrop-filter would otherwise become the containing block of position: fixed. -->
-    <Teleport to="body">
-      <div v-if="menuOpen" class="drawer-backdrop" @click="closeMenu()" />
-      <div
-        v-if="menuOpen" id="mobile-nav" ref="drawer" class="mobile-drawer" role="dialog" aria-modal="true"
-        aria-label="导航菜单" @keydown="onDrawerKey"
-      >
+    <dialog id="mobile-nav" ref="drawer" class="drawer-backdrop" aria-label="导航菜单" @click.self="closeMenu" @close="menuOpen = false">
+      <div v-if="menuOpen" class="mobile-drawer" @click="onDrawerClick">
         <div class="drawer-head">
-          <span class="brand">{{ site.site_title }}</span>
+          <span class="drawer-title">{{ site.site_title }}</span>
           <button type="button" class="icon-button" aria-label="关闭导航菜单" @click="closeMenu()"><SiteIcon name="close" /></button>
         </div>
         <nav aria-label="主导航（移动端）">
@@ -135,12 +121,13 @@ async function onLogout() {
             <NuxtLink v-if="l.link_type === 'INTERNAL'" :to="l.url" :class="{ active: isActive(l.url) }">{{ l.label }}</NuxtLink>
             <a v-else :href="l.url" target="_blank" rel="noopener noreferrer">{{ l.label }}</a>
           </template>
-          <NuxtLink to="/search">搜索</NuxtLink>
+          <NuxtLink v-if="!links.some(l => l.url === '/search')" to="/search">搜索</NuxtLink>
         </nav>
         <div class="drawer-account">
           <template v-if="user">
             <span class="muted">已登录：{{ user.nickname }}</span>
             <NuxtLink to="/account/profile">个人中心</NuxtLink>
+            <NuxtLink to="/account/bookmarks">我的收藏</NuxtLink>
             <NuxtLink to="/account/comments">我的评论</NuxtLink>
             <NuxtLink v-if="user.role === 'ADMIN'" to="/admin">后台管理</NuxtLink>
             <button type="button" class="link-button" :disabled="loggingOut" @click="onLogout">退出登录</button>
@@ -151,6 +138,6 @@ async function onLogout() {
           </template>
         </div>
       </div>
-    </Teleport>
+    </dialog>
   </header>
 </template>

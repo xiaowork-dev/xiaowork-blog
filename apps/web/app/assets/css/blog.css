@@ -1,7 +1,10 @@
 /* Public blog (P5): header, left profile column + right content, article reading, lists (UI/UX §2–§4).
    Tokens come from main.css; breakpoints follow UI/UX §2.4 (≥1200 / 1024 / 768 / ≤375). */
 
-.site { min-height: 100vh; display: flex; flex-direction: column }
+.site {
+  --profile-width: 256px; --blog-gap: 32px; --header-height: 64px;
+  min-height: 100vh; display: flex; flex-direction: column;
+}
 .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 8px 14px; background: var(--accent); color: var(--on-accent); border-radius: 8px; text-decoration: none }
 .skip-link:focus { top: 12px }
 .icon { flex: none; display: inline-block; vertical-align: middle }
@@ -14,22 +17,32 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
 
 /* ---- header ---- */
 .site-header { position: sticky; top: 0; z-index: 30; background: var(--header-bg); border-bottom: 1px solid var(--border); backdrop-filter: saturate(1.4) blur(8px) }
-.site-header-inner { max-width: none; padding: 0 var(--gutter); height: 60px; display: flex; align-items: center; gap: 28px }
-.site-header .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 750; color: var(--text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
-.main-nav { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0 }
-.main-nav a { padding: 7px 12px; border-radius: 8px; color: var(--muted); font-size: 15px; text-decoration: none; white-space: nowrap }
-.main-nav a:hover { color: var(--text); background: var(--bg) }
-.main-nav a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600 }
-.header-tools { display: flex; align-items: center; gap: 4px; margin-left: auto }
+.site-header-inner { padding: 0 var(--gutter); height: var(--header-height); display: flex; align-items: center; gap: var(--blog-gap) }
+.site-header .brand { flex: 0 0 var(--profile-width); min-width: 0; font-size: 19px; font-weight: 750; color: var(--text); text-decoration: none; white-space: nowrap }
+.brand-symbol { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--btn-bg); color: var(--btn-fg) }
+.main-nav { display: flex; align-items: stretch; gap: 6px; flex: 1; min-width: 0; height: 100%; margin-left: -12px; overflow-x: auto; scrollbar-width: thin }
+.main-nav a { position: relative; display: flex; align-items: center; padding: 0 12px; color: var(--muted); font-size: 15px; text-decoration: none; white-space: nowrap }
+.main-nav a:hover, .main-nav a.active { color: var(--accent) }
+.main-nav a.active { font-weight: 650 }
+.main-nav a.active::after { content: ""; position: absolute; inset: auto 12px 0; height: 3px; border-radius: 3px 3px 0 0; background: currentColor }
+.main-nav a:focus-visible, .profile-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px }
+.header-tools { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto }
+.header-search { display: inline-flex; justify-content: center; gap: 8px; width: auto; padding: 0 12px; font-size: 14px; color: var(--muted); background: var(--bg); border-color: var(--border) }
 .account-links { display: flex; align-items: center; gap: 12px; margin-left: 8px; font-size: 15px }
+.account-links .who { max-width: 8em }
 .account-links a { text-decoration: none }
 .menu-button { display: none }
-.drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(11, 16, 24, .45) }
+html:has(.drawer-backdrop[open]) { overflow: hidden }
+.drawer-backdrop { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; color: var(--text); background: transparent; border: 0 }
+.drawer-backdrop::backdrop { background: rgba(11, 16, 24, .45) }
 .mobile-drawer {
-  position: fixed; inset: 0 0 0 auto; z-index: 41; width: min(300px, 86vw); display: flex; flex-direction: column; gap: 8px;
-  padding: 12px 16px 24px; background: var(--card); border-left: 1px solid var(--border); overflow-y: auto;
+  margin-left: auto; width: min(320px, 88vw); height: 100%; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 16px max(24px, env(safe-area-inset-bottom)); background: var(--card); border-left: 1px solid var(--border);
+  overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
 }
-.drawer-head { display: flex; align-items: center; justify-content: space-between; height: 48px }
+.drawer-head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 12px }
+.drawer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 700 }
+.drawer-head button { flex: none }
 .mobile-drawer nav { display: grid; gap: 2px }
 .mobile-drawer nav a, .drawer-account a, .drawer-account .link-button {
   display: block; padding: 12px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 16px; text-align: left;
@@ -40,41 +53,53 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
 
 /* ---- two-column shell ---- */
 .blog-layout {
-  flex: 1; width: 100%; max-width: none; padding: 32px var(--gutter) 56px;
-  display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 40px; align-items: start;
+  flex: 1; width: 100%; padding: 28px var(--gutter) 56px;
+  display: grid; grid-template-columns: var(--profile-width) minmax(0, 1fr); gap: var(--blog-gap); align-items: start;
 }
-.blog-side { position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow-y: auto }
+.blog-side { position: sticky; top: calc(var(--header-height) + 28px); max-height: calc(100vh - var(--header-height) - 44px); overflow-y: auto }
 .blog-main { min-width: 0 }
 .blog-main:focus { outline: none; box-shadow: none }
 /* Profile card (P8-B12, approved mock-up): centred avatar, name, bio, plain social icons, then the site
    navigation as a vertical menu (a row of tabs on narrow screens). */
 .profile-card {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 18px 14px; text-align: center;
-  background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+  position: relative; display: flex; flex-direction: column; align-items: center; padding: 46px 18px 14px; text-align: center;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
 }
-.profile-avatar { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--accent-soft); box-shadow: 0 0 0 1px var(--border) }
+.profile-landscape { position: absolute; inset: 0 0 auto; width: 100%; height: 88px; border-radius: 13px 13px 0 0; color: var(--accent); background: var(--accent-soft) }
+.profile-avatar { position: relative; width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--accent-soft); box-shadow: 0 0 0 4px var(--card), 0 4px 14px rgba(16, 24, 40, .12) }
 .profile-avatar-text { display: grid; place-items: center; color: var(--accent); font-size: 32px; font-weight: 800 }
-.profile-name { margin: 10px 0 0; font-size: 19px; font-weight: 750; line-height: 1.4; overflow-wrap: anywhere }
-.profile-bio { margin: 0; max-width: 22em; color: var(--muted); font-size: 13.5px; line-height: 1.7; overflow-wrap: anywhere }
-.profile-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none }
-.profile-links a { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: var(--text); transition: color .15s, background-color .15s }
+.profile-copy { min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.profile-name { margin: 14px 0 0; font-size: 20px; font-weight: 750; line-height: 1.4 }
+.profile-bio { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7 }
+.profile-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none }
+.profile-links a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--text); background: var(--bg); transition: color .15s, background-color .15s }
 .profile-links a:hover, .profile-links a:focus-visible { color: var(--accent); background: var(--accent-soft) }
 .profile-nav { align-self: stretch; display: grid; gap: 2px; margin: 14px -4px 0; padding-top: 12px; border-top: 1px solid var(--border); text-align: left }
-.profile-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; color: var(--text); font-size: 15px; text-decoration: none }
+.profile-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; color: var(--text); font-size: 15px; text-decoration: none; overflow-wrap: anywhere }
 .profile-nav a:hover { background: var(--bg) }
 .profile-nav a .icon { color: var(--muted) }
 .profile-nav a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent) }
 .profile-nav a.active .icon { color: var(--accent) }
 
-.site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding: 24px 16px 32px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--border) }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding: 24px 16px 32px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--border); overflow-wrap: anywhere; text-align: center }
 .site-footer a { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none }
 .site-footer a:hover { color: var(--accent) }
 .shell { flex: 1; width: 100% }
 
 /* ---- section headings and states ---- */
-.section-title { margin: 0 0 14px; font-size: 21px; font-weight: 750; line-height: 1.4 }
-.section-desc { margin: -8px 0 16px; color: var(--muted); font-size: 14px }
-.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--muted); font-size: 14px }
+.section-title { margin: 0 0 16px; font-size: 23px; font-weight: 750; line-height: 1.4; overflow-wrap: anywhere }
+.section-desc { margin: -8px 0 16px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere }
+.feed-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px }
+.feed-header .section-title { margin: 0 }
+.feed-count { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums }
+.feed-modes { margin-left: auto; padding: 3px; display: flex; gap: 2px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow) }
+.feed-modes button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; min-height: 36px;
+  font: inherit; font-size: 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.feed-modes button:hover { color: var(--accent) }
+.feed-modes button[aria-pressed="true"] { color: var(--chip-fg); background: var(--chip-bg); font-weight: 600 }
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere }
 .breadcrumb a { color: var(--muted); text-decoration: none }
 .breadcrumb a:hover { color: var(--accent) }
 .muted-inline { color: var(--muted) }
@@ -96,32 +121,32 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
    bookmark button. Hover: border and a soft shadow, no movement. */
 /* Fluid list (P8-B14): one column on ordinary screens, more columns of cards as the window widens
    (auto-fit, so a short list still fills the row). */
-.article-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); gap: 14px; align-items: start }
+.article-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); gap: 16px }
 .article-card {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px;
-  background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
   transition: border-color .18s, box-shadow .18s;
 }
 .article-card:hover, .article-card:focus-within { border-color: var(--accent-border); box-shadow: var(--shadow-hover) }
-.article-card.has-cover { grid-template-columns: 220px minmax(0, 1fr); align-items: start }
-.card-cover { display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 8px; color: var(--muted); background: var(--bg) }
+.article-card.has-cover { grid-template-columns: 220px minmax(0, 1fr); align-items: center }
+.card-cover { display: grid; width: 100%; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; color: var(--muted); background: var(--bg) }
 .card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease }
 .article-card:hover .card-cover img { transform: scale(1.03) }
 .card-cover.is-broken { border: 1px dashed var(--border-strong) }
 .card-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; align-self: stretch }
-.card-title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere }
+.card-title { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere }
 .card-title a { color: var(--text); text-decoration: none }
 .card-title a:hover { color: var(--accent) }
 .card-summary {
-  margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere;
+  margin: 0; color: var(--muted); font-size: 15px; line-height: 1.75; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .article-card:not(.has-cover) .card-summary { -webkit-line-clamp: 3; line-clamp: 3 }
-.card-meta { display: flex; align-items: center; gap: 6px; margin-top: auto; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums }
-.card-dot { color: var(--border-strong) }
+.card-meta, .post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.card-meta { margin-top: auto }
+.card-meta > :is(time, span), .post-meta > :not(button) { display: inline-flex; align-items: center; gap: 5px }
 .card-bookmark { margin-left: auto }
-.post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 13.5px }
-.post-meta > * { display: inline-flex; align-items: center; gap: 4px }
+.post-meta { font-size: 14px }
 .post-meta a { color: var(--muted); text-decoration: none }
 .post-meta a:hover { color: var(--accent) }
 .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none }
@@ -134,15 +159,22 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
 .tag-pill-large { padding: 4px 12px; font-size: 14px; border-radius: 8px }
 .tag-count { color: var(--muted); font-size: 13px }
 .bookmark-button {
-  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--muted);
+  display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; color: var(--muted);
   background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer;
 }
 .bookmark-button:hover { color: var(--accent); background: var(--accent-soft) }
 .bookmark-button[aria-pressed="true"] { color: var(--accent) }
 .bookmark-button[aria-pressed="true"] svg path { fill: currentColor }
 .bookmark-button:disabled { opacity: .6; cursor: progress }
-.bookmark-button.with-label { display: inline-flex; gap: 4px; width: auto; height: 30px; padding: 0 10px; font: inherit; font-size: 13px; border-color: var(--border) }
+.bookmark-button.with-label { display: inline-flex; gap: 4px; width: auto; padding: 0 12px; font: inherit; font-size: 14px; border-color: var(--border) }
 .bookmark-button.with-label[aria-pressed="true"] { border-color: var(--accent-border); background: var(--accent-soft) }
+
+/* Same links, order and pagination in both modes. In compact mode the metadata sits beside the title. */
+.article-list.is-compact { gap: 8px 16px }
+.is-compact .article-card { padding: 10px 14px 10px 18px }
+.is-compact .card-body { flex-direction: row; align-items: center; gap: 20px }
+.is-compact .card-title { font-size: 16px }
+.is-compact .card-meta { flex: none; margin: 0 0 0 auto }
 
 /* ---- pager ---- */
 .pager-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 28px }
@@ -198,13 +230,13 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
 /* The article card fills the row; its text stays centred at about two thirds of the card so lines do not run
    across the whole screen, and still grows with the window. */
 .post-article > * { max-width: max(900px, 66%); margin-left: auto; margin-right: auto }
-.post-article { min-width: 0; padding: 32px 36px 36px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow) }
-.post-title { margin: 4px 0 10px; font-size: 28px; font-weight: 750; line-height: 1.4; overflow-wrap: anywhere }
+.post-article { min-width: 0; padding: 32px 36px 36px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow) }
+.post-title { margin: 12px 0; font-size: clamp(28px, 2.25vw, 34px); font-weight: 750; line-height: 1.4; overflow-wrap: anywhere }
 .post-meta .post-category { color: var(--accent) }
 .post-bookmark { margin-left: auto }
 .post-tags { margin-top: 12px }
 .post-summary {
-  margin: 16px 0 0; padding: 10px 14px; color: var(--muted); font-size: 15px; line-height: 1.8;
+  margin: 16px 0 0; padding: 12px 16px; color: var(--muted); font-size: 15px; line-height: 1.8; overflow-wrap: anywhere;
   background: var(--bg); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
 }
 .post-cover { display: block; width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; margin: 20px 0 0; border-radius: 10px; border: 1px solid var(--border); background: var(--bg) }
@@ -214,31 +246,36 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
 .neighbour { display: grid; gap: 2px; padding: 12px 16px; color: var(--text); text-decoration: none; border: 1px solid var(--border); border-radius: 12px; min-width: 0 }
 .neighbour:hover { border-color: var(--accent-border); background: var(--accent-soft) }
 .neighbour.next { text-align: right; grid-column: 2 }
-.neighbour.placeholder { border: 0 }
+.neighbour:only-child { grid-column: 1 / -1 }
 .neighbour-label { color: var(--muted); font-size: 13px }
 .neighbour-title { font-weight: 600; overflow-wrap: anywhere }
 .post-side { position: sticky; top: 84px; display: grid; gap: 16px; max-height: calc(100vh - 100px); overflow-y: auto }
 .side-card { padding: 16px 16px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow) }
-.side-title { margin: 0 0 10px; font-size: 15px; font-weight: 700 }
+.side-title { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 16px; font-weight: 700 }
+.side-title .icon, .toc-inline summary .icon:first-child { color: var(--accent) }
 .toc-list { margin: 0; padding: 0; list-style: none }
-.toc-list a { display: block; padding: 5px 10px; border-left: 2px solid transparent; color: var(--muted); font-size: 13.5px; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere }
+.toc-list a { display: block; padding: 7px 10px; border-left: 2px solid var(--border); color: var(--muted); font-size: 14px; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere }
 .toc-list .toc-l3 a { padding-left: 22px; font-size: 13px }
 .toc-list a:hover { color: var(--text) }
-.toc-list .active a { color: var(--accent); border-left-color: var(--accent); font-weight: 600 }
+.toc-list .active a { color: var(--chip-fg); border-left-color: var(--accent); border-radius: 0 6px 6px 0; background: var(--chip-bg); font-weight: 600 }
 .related-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none }
 .related-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: center; color: var(--text); text-decoration: none }
 .related-thumb { display: grid; place-items: center; width: 72px; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 6px; color: var(--muted); background: var(--bg) }
 .related-thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
 .related-text { display: grid; gap: 2px; min-width: 0 }
-.related-title { font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical }
+.related-title { font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical }
 .related-item:hover .related-title { color: var(--accent) }
 .related-text time { color: var(--muted); font-size: 12px }
-.toc-inline { display: none; margin: 20px 0 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg) }
-.toc-inline summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 15px }
-.toc-inline .toc-list { margin-top: 8px }
-.reading-progress { position: fixed; left: 0; right: 0; top: 0; z-index: 35; height: 3px; pointer-events: none }
+.toc-inline { display: none; margin-top: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg) }
+.toc-inline summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600; font-size: 15px }
+.toc-inline summary::-webkit-details-marker { display: none }
+.toc-inline summary .icon:last-child { margin-left: auto; transition: transform .18s }
+.toc-inline[open] summary .icon:last-child { transform: rotate(180deg) }
+.toc-inline .toc-list { margin: 0 14px 12px }
+.toc-inline .toc-list a { padding-block: 10px }
+.reading-progress { position: fixed; left: 0; right: 0; top: var(--header-height); z-index: 35; height: 3px; pointer-events: none }
 .reading-progress span { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); transition: transform .1s linear }
-.back-to-top { position: fixed; right: 20px; bottom: 24px; z-index: 25; background: var(--card); border-color: var(--border); box-shadow: 0 4px 14px rgba(0, 0, 0, .12) }
+.back-to-top { color: var(--accent); background: var(--accent-soft) }
 .post-error { padding-top: 8px }
 
 /* Markdown reading extras (ids, anchors, code tools, zoom) */
@@ -274,44 +311,69 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
 /* ---- responsive ---- */
 /* Wide screens (P8-B14): the side column, card covers and reading text grow a little with the window. */
 @media (min-width: 1600px) {
-  .blog-layout { grid-template-columns: 288px minmax(0, 1fr); gap: 48px }
+  .site { --profile-width: 288px; --blog-gap: 40px }
   .article-card.has-cover { grid-template-columns: 260px minmax(0, 1fr); gap: 22px }
   .post-layout { grid-template-columns: minmax(0, 1fr) 300px; gap: 28px }
   .post-body { font-size: 18px }
 }
+/* A single result has the whole row to itself, even on ultra-wide screens. */
+@media (min-width: 1200px) {
+  .home-feed .article-card.has-cover:only-child { grid-template-columns: clamp(220px, 32%, 440px) minmax(0, 1fr); gap: 28px; padding: 22px }
+  .home-feed .article-card.has-cover:only-child .card-body { align-self: center; gap: 14px }
+  .home-feed .article-card.has-cover:only-child .card-title { font-size: clamp(22px, 1.6vw, 26px) }
+}
 @media (max-width: 1199px) {
-  .blog-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 28px }
+  .site { --profile-width: 220px; --blog-gap: 24px }
+  .header-search { width: 40px; padding: 0; background: transparent; border-color: transparent; color: var(--text) }
+  .header-search span { display: none }
   .article-card.has-cover { grid-template-columns: 188px minmax(0, 1fr); gap: 16px }
   .post-layout { grid-template-columns: minmax(0, 1fr) 236px }
   .post-article { padding: 28px 28px 32px }
 }
 @media (max-width: 1023px) {
+  .site-header-inner { gap: 8px }
+  .site-header .brand { flex: 0 1 auto }
+  .main-nav, .account-links { display: none }
+  .menu-button { display: inline-grid }
   .blog-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 20px }
   .blog-side { position: static; max-height: none; overflow: visible }
-  .profile-card { padding: 22px 16px 0 }
-  .profile-avatar { width: 72px; height: 72px }
-  .profile-avatar-text { font-size: 28px }
-  .profile-name { font-size: 18px }
-  /* The menu becomes a row of tabs along the bottom of the card. */
-  .profile-nav { display: flex; justify-content: center; gap: 4px; margin: 12px -16px 0; padding: 0 8px; border-top: 1px solid var(--border) }
-  .profile-nav a { gap: 0; padding: 10px 14px; border-radius: 0; font-size: 14.5px; box-shadow: none }
+  .profile-card { display: grid; grid-template-columns: 60px minmax(0, 1fr) fit-content(35%); text-align: left; padding: 16px; gap: 12px 16px }
+  .profile-landscape { display: none }
+  .profile-avatar { width: 60px; height: 60px; box-shadow: 0 0 0 1px var(--border) }
+  .profile-avatar-text { font-size: 24px }
+  .profile-name { margin: 0; font-size: 18px }
+  .profile-bio { margin-top: 3px; line-height: 1.6 }
+  .profile-links { margin: 0; justify-content: flex-start }
+  /* Allow additional configured links to scroll within the nav, never the page. */
+  .profile-nav { grid-column: 1 / -1; display: flex; gap: 4px; margin: 0 -16px -16px; padding: 0 8px; overflow-x: auto; scrollbar-width: thin }
+  .profile-nav a { flex: 1 0 auto; justify-content: center; white-space: nowrap; padding: 10px 8px; border-radius: 0; font-size: 14px }
   .profile-nav a .icon { display: none }
   .profile-nav a.active { background: transparent; box-shadow: inset 0 -2px 0 var(--accent) }
   .post-layout { grid-template-columns: minmax(0, 1fr) }
   /* The sidebar flows below the article; its TOC card is replaced by the inline TOC at the top. */
   .post-side { position: static; max-height: none; overflow: visible }
-  .post-side .toc-side { display: none }
+  .post-side .toc-side, .post-side:has(> .toc-side:only-child) { display: none }
   .toc-inline { display: block }
 }
 @media (max-width: 767px) {
-  .site-header-inner { padding: 0 12px 0 16px; gap: 8px; height: 56px }
-  .main-nav, .account-links { display: none }
-  .menu-button { display: inline-grid }
-  .blog-layout { padding: 16px 16px 40px }
-  .article-card { padding: 12px; gap: 12px }
+  .site { --header-height: 56px }
+  .site-header-inner { padding: 0 12px 0 16px }
+  .site-header .brand { font-size: 17px }
+  .brand-symbol { width: 28px; height: 28px }
+  .blog-layout { gap: 16px; padding: 16px 16px 40px }
+  .feed-header { gap: 8px; margin-bottom: 12px }
+  .feed-count { font-size: 13px }
+  .feed-modes button { padding: 0 9px }
+  .article-list { gap: 12px }
+  .article-card { padding: 14px; gap: 12px }
   .article-card.has-cover { grid-template-columns: minmax(0, 1fr) }
   .card-cover { aspect-ratio: 16 / 9 }
-  .card-title { font-size: 16.5px }
+  .card-title { font-size: 18px }
+  .card-summary { font-size: 14px }
+  .card-meta, .post-meta { column-gap: 12px }
+  .is-compact .article-card { padding: 12px 14px 6px }
+  .is-compact .card-body { flex-direction: column; align-items: stretch; gap: 2px }
+  .is-compact .card-meta { margin: 0 }
   .post-cover { aspect-ratio: 16 / 9 }
   .post-shell { padding: 16px 12px 40px }
   .post-article { padding: 20px 16px 24px; border-radius: 12px }
@@ -320,13 +382,22 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 1px; border-radius
   .post-body { font-size: 16px }
   .post-neighbours { grid-template-columns: minmax(0, 1fr) }
   .neighbour.next { grid-column: 1; text-align: left }
-  .neighbour.placeholder { display: none }
   .about-body, .about-empty { padding: 20px 16px }
   .archive-year { padding: 6px 14px 12px }
   .archive-month li { grid-template-columns: 64px minmax(0, 1fr); gap: 8px }
-  .section-title { font-size: 22px }
-  .back-to-top { right: 14px; bottom: 16px }
+  .section-title { font-size: 20px }
   .pager-step { padding: 0 10px }
+}
+@media (max-width: 599px) {
+  .profile-card { grid-template-columns: 50px minmax(0, 1fr); gap: 8px 12px }
+  .profile-avatar { width: 50px; height: 50px; align-self: start }
+  .profile-links { grid-column: 2; gap: 4px; margin-left: -8px }
+  .profile-links a { background: transparent }
+  .profile-nav { margin-top: 2px }
+}
+@media (max-width: 374px) {
+  .feed-modes .icon { display: none }
+  .card-meta { column-gap: 8px; font-size: 12px }
 }
 @media (prefers-reduced-motion: reduce) {
   .reading-progress span { transition: none }

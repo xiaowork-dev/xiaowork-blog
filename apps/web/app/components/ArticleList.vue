@@ -6,6 +6,7 @@ defineProps<{
   articles: ArticleSummary[] | undefined
   page: number
   totalPages: number
+  compact?: boolean
   pending?: boolean
   error?: boolean
   emptyTitle?: string
@@ -24,8 +25,8 @@ defineEmits<{ retry: [] }>()
     <slot name="empty" />
   </StateBlock>
   <template v-else>
-    <div class="article-list">
-      <ArticleCard v-for="(a, i) in articles" :key="a.id" :article="a" :highlight="highlight" :priority="i < 2" />
+    <div class="article-list" :class="{ 'is-compact': compact }">
+      <ArticleCard v-for="(a, i) in articles" :key="a.id" :article="a" :highlight="highlight" :priority="i < 2" :compact="compact" />
     </div>
     <PagerNav :page="page" :total-pages="totalPages" :query="query" />
   </template>

@@ -28,10 +28,18 @@ onMounted(() => {
 
 <template>
   <aside class="profile-card" aria-label="博主信息">
+    <svg class="profile-landscape" viewBox="0 0 288 90" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <circle cx="229" cy="28" r="13" fill="currentColor" opacity=".18" />
+      <path d="M0 36 20 47 62 21 111 53 144 44 172 60 212 39 244 57 288 23V90H0Z" fill="currentColor" opacity=".10" />
+      <path d="m0 64 53-22 33 20 29-10 65 19 57-29 51 19v29H0Z" fill="currentColor" opacity=".16" />
+      <path d="M0 56 42 72 70 62 134 83 188 68 224 76 288 47V90H0Z" fill="currentColor" opacity=".24" />
+    </svg>
     <img v-if="profile.avatar && !avatarFailed" ref="avatarImg" :src="profile.avatar.url" :alt="`${profile.name} 的头像`" class="profile-avatar" width="92" height="92" @error="avatarFailed = true">
     <span v-else class="profile-avatar profile-avatar-text" aria-hidden="true">{{ initial }}</span>
-    <h2 class="profile-name">{{ profile.name }}</h2>
-    <p v-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
+    <div class="profile-copy">
+      <h2 class="profile-name">{{ profile.name }}</h2>
+      <p v-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
+    </div>
     <ul v-if="links.length" class="profile-links">
       <li v-for="l in links" :key="l.id">
         <a

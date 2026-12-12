@@ -200,12 +200,15 @@ ids.push(draftArticle, withdrawn.id, trashed.id)
 // ---- home & pagination ----
 let r = await get('/')
 log(r.status === 200 && count(r.text, 'class="article-card') === 10, `home SSR lists 10 articles (${count(r.text, 'class="article-card')})`)
+const publicTotal = (await get('/api/v1/articles')).data.meta.total
+log(r.text.includes(`共 ${publicTotal} 篇`) && r.text.includes('aria-label="文章显示方式"') && r.text.includes('class="card-summary"'), 'home shows the public total and defaults to the illustrated feed')
 log(r.text.includes(`从零搭建个人博客系统 ${run}`) && r.text.includes('href="/?page=2"') && r.text.includes('rel="next"'), 'home shows the newest article first and a crawlable link to page 2')
 log(canonical(r.text) === `${WEB}/` && meta(r.text, 'name', 'robots') === 'index, follow', 'home canonical and robots meta')
 log(r.text.includes('class="profile-card"') && r.text.includes('xwb:theme'), 'profile column rendered, theme applied before paint')
 log(!/(标签云|文章统计|天气)/.test(r.text.slice(r.text.indexOf('class="profile-card"'), r.text.indexOf('</aside>'))), 'profile column has no extra widgets')
 r = await get('/?page=2')
 log(r.status === 200 && canonical(r.text) === `${WEB}/?page=2`, 'home page 2 → 200 with its own canonical')
+log(r.text.includes(`共 ${publicTotal} 篇`), 'page 2 keeps the total, not the number of articles on this page')
 log((await get('/?page=99999')).status === 404 && (await get('/?page=abc')).status === 404 && (await get('/?page=0')).status === 404, 'out-of-range or malformed ?page= → 404')
 
 // ---- categories / tags / archives ----
